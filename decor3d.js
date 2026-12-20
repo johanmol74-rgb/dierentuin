@@ -160,10 +160,25 @@ const DECOR3D = (function () {
   // boom ~5 m, bankje ~1,5 m breed met zitting op 45 cm, lantaarn ~3,5 m, fontein ~3 m breed, standbeeld ~2,7 m, glijbaan ~3,6 m hoog, draaimolen ~4 m hoog, reuzenrad ~7 m.
   const SCALE = { boom: [1.4, 1.4, 1.4], bloem: [1, 1, 1], bank: [0.9, 0.6, 0.85], lantaarn: [1, 1, 1], fontein: [1.35, 1.35, 1.35], standbeeld: [1.4, 1.4, 1.4], slide: [1.4, 1.4, 1.4], carrousel: [1.5, 1.5, 1.5], reuzenrad: [1.55, 1.55, 1.55] };
   const H = { boom: 3.1, bloem: 0.5, bank: 0.5, lantaarn: 2.0, fontein: 1.55, standbeeld: 1.9, slide: 2.0, carrousel: 2.2, reuzenrad: 4.0 };
+  // dichtstbijzijnde pad (of ingang) zoeken, zodat een bankje daarheen kijkt; geeft de draaihoek terug (voorkant = +z) of null
+  function faceToPath(x, y) {
+    if (typeof objAt !== 'function') return null;
+    for (let d = 1; d <= 12; d++) {
+      let best = null, bd = 1e9;
+      for (let dy = -d; dy <= d; dy++) for (let dx = -d; dx <= d; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== d) continue;
+        const o = objAt(x + dx, y + dy); if (o !== 'pad' && o !== 'ingang') continue;
+        const dist = dx * dx + dy * dy; if (dist < bd) { bd = dist; best = [dx, dy]; }
+      }
+      if (best) return Math.abs(best[0]) > Math.abs(best[1]) ? (best[0] > 0 ? Math.PI / 2 : -Math.PI / 2) : (best[1] > 0 ? 0 : Math.PI);
+    }
+    return null;
+  }
   function build(id, x, y) {
     const f = B[id]; if (!f) return null;
     const r = rng(((Math.floor(x) * 73856093) ^ (Math.floor(y) * 19349663)) % 2147483646 + 1), inner = f(r), g = new THREE.Group(); g.add(inner);
     inner.rotation.y = Math.floor(r() * 4) * Math.PI / 2 + (id === 'boom' || id === 'bloem' ? r() * 6.28 : 0);
+    if (id === 'bank') { const a = faceToPath(Math.floor(x), Math.floor(y)); if (a !== null) inner.rotation.y = a; }
     const s = SCALE[id], v = id === 'boom' ? 0.88 + r() * 0.28 : 1; g.scale.set(s[0] * v, s[1] * v, s[2] * v);
     if (inner.userData.anim) g.userData.anim = inner.userData.anim;
     g.userData.h = H[id] * v; return g;
