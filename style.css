@@ -81,6 +81,7 @@ body.walk #bar,body.walk #place,body.walk #info{display:none!important}
 .stick b{position:absolute;top:50%;left:50%;width:52px;height:52px;margin:-26px;border-radius:50%;background:#fff7}
 @media (pointer:coarse){.touch{display:block}#cross{display:none}}
 #v3env{position:absolute;left:calc(10px + env(safe-area-inset-left));top:62px;z-index:4}
+#v3full{position:absolute;left:calc(10px + env(safe-area-inset-left));top:108px;z-index:4}
 
 .fbtn{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;border-radius:12px;padding:8px 12px;background:#37608f;color:#fff;font-weight:700;min-height:42px;cursor:pointer}
 .fbtn input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0}

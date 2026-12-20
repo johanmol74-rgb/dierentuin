@@ -462,6 +462,12 @@ function applyLoad() {
 }
 
 // ===== klik-afhandeling (alles via data-a) =====
+function toggleFull() {
+  const d = document, de = d.documentElement;
+  if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d);
+  else { const f = de.requestFullscreen || de.webkitRequestFullscreen; if (f) { const r = f.call(de); if (r && r.catch) r.catch(() => {}); } }
+}
+if (!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen)) document.querySelectorAll('.fsbtn').forEach(b => b.style.display = 'none');   // bv. iPhone kan dit niet
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-a]'); if (!el) return;
   const a = el.dataset.a, id = el.dataset.id;
@@ -486,6 +492,7 @@ document.addEventListener('click', e => {
     case 'closeinfo': closeInfo(); break;
     case 'speed': speed = speed % 3 + 1; $('#spd').textContent = '×' + speed; break;
     case 'zin': zoomAt(W / 2, H / 2, 1.25); break;
+    case 'full': toggleFull(); break;
     case 'zout': zoomAt(W / 2, H / 2, 0.8); break;
     case 'help': case 'help2': openTut(); break;
     case 'menu': openMenu(); break;
