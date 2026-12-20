@@ -241,7 +241,7 @@
     player.x = ENT.x + 0.5; player.y = ENT.y + 0.35; player.yaw = 0; player.pitch = -0.2;
     built = -1; resize3(); setEnv(S.env || 'aarde');
     for (const sp of dyn.values()) dynG.remove(sp); dyn.clear();   // dieren opnieuw opbouwen (knuffelplaatjes kunnen nu geladen zijn)
-    v3.classList.remove('hide'); document.body.classList.add('walk'); active = true; walking = true;
+    v3.classList.remove('hide'); document.body.classList.add('walk'); active = true; walking = true; setWalkBtn();
     document.getElementById('v3hint').textContent = matchMedia('(pointer:coarse)').matches ? 'Links: lopen · rechts: rondkijken' : 'Touchpad: twee vingers = rondkijken (I = omkeren) · of klik voor de muis · WASD lopen · Shift rennen · E vangen · Esc stoppen';
     lastT = performance.now(); raf = requestAnimationFrame(frame);
   }
@@ -249,10 +249,11 @@
     if (!active) return; active = false; walking = false; cancelAnimationFrame(raf);
     if (document.pointerLockElement) document.exitPointerLock();
     keys.clear(); touchMove = { x: 0, y: 0 };
-    v3.classList.add('hide'); document.body.classList.remove('walk'); uiDirty = true;
+    v3.classList.add('hide'); document.body.classList.remove('walk'); uiDirty = true; setWalkBtn();
   }
+  function setWalkBtn() { document.querySelectorAll('#hud [data-a="walk"]').forEach(b => b.textContent = active ? '🗺 2D' : '🚶 3D'); }
 
-  document.addEventListener('click', e => { const b = e.target.closest('[data-a="walk"]'); if (b) enter(); });
+  document.addEventListener('click', e => { const b = e.target.closest('[data-a="walk"]'); if (b) { if (active) leave(); else enter(); } });
   document.getElementById('v3exit').addEventListener('click', leave);
   const cb = document.getElementById('v3catch');
   cb.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); catchNear(); });
