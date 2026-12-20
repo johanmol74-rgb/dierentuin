@@ -1,0 +1,86 @@
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#1d3b24;font-family:system-ui,"Segoe UI",Roboto,sans-serif;color:#fff;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+#cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.hide{display:none!important}
+
+#hud{position:fixed;top:0;left:0;right:0;display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:calc(6px + env(safe-area-inset-top)) 8px 10px;background:linear-gradient(#000b,#0000);pointer-events:none}
+#hud>*{pointer-events:auto}
+#hud .sp{flex:1}
+.pill{background:#000a;border-radius:20px;padding:6px 12px;font-weight:700;font-size:15px;white-space:nowrap}
+button{font:inherit;border:0;border-radius:12px;padding:8px 12px;background:#2e7d32;color:#fff;font-weight:700;min-height:42px;cursor:pointer}
+button:active{transform:scale(.96)}
+button:disabled{background:#555;color:#aaa;cursor:not-allowed}
+button.go{background:#1faa3b}
+button.no{background:#b23a3a}
+button.alt{background:#37608f}
+#hud button{background:#000a;padding:6px 10px;min-height:38px}
+
+#bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;align-items:center;overflow-x:auto;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:linear-gradient(#0000,#000c);min-height:84px}
+#bar .empty{opacity:.8;font-size:14px;padding:0 6px}
+.slot{position:relative;flex:0 0 auto;width:64px;height:64px;border-radius:12px;background:#1b2d20;border:2px solid #5fae6a;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.slot.sel{border-color:#ffe14d;background:#3d4a1c;box-shadow:0 0 10px #ffe14d}
+.slot img{width:52px;height:52px;pointer-events:none}
+.slot b{position:absolute;right:-4px;top:-6px;background:#ffe14d;color:#000;border-radius:10px;font-size:12px;padding:1px 6px}
+
+#place{position:fixed;left:8px;right:8px;bottom:calc(92px + env(safe-area-inset-bottom));max-width:520px;margin:auto;background:#000d;border-radius:14px;padding:10px;text-align:center;font-size:14px}
+#place .row{display:flex;gap:8px;justify-content:center;margin-top:8px}
+#phint .bad{color:#ff8a8a}#phint .ok{color:#7dff95}#phint .warn{color:#ffc266}
+
+#info{position:fixed;left:8px;right:8px;bottom:calc(92px + env(safe-area-inset-bottom));max-width:460px;margin:auto;background:#000e;border:2px solid #5fae6a;border-radius:14px;padding:12px;font-size:14px}
+#info h3{margin:0 0 6px;font-size:17px}
+#info .row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+
+#toast{position:fixed;top:calc(70px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:#000d;padding:10px 16px;border-radius:12px;font-weight:700;max-width:90%;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none;z-index:50}
+#toast.on{opacity:1}
+
+#modal{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;z-index:20;padding:8px}
+#mbox{background:#17261b;border:2px solid #5fae6a;border-radius:16px;width:min(720px,100%);max-height:94vh;overflow:auto;padding:14px}
+#mbox h2{margin:0 0 8px}
+#mbox canvas{width:100%;border-radius:10px;background:#000;display:block}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px}
+.tabs button{flex:0 0 auto;background:#2b3d30}
+.tabs button.on{background:#2e7d32}
+.card{display:flex;gap:10px;align-items:center;background:#22362a;border-radius:12px;padding:8px;margin:6px 0}
+.card img,.card .ic{width:52px;height:52px;flex:0 0 auto}
+.card .t{flex:1;min-width:0}
+.card .t small{opacity:.8;display:block}
+.card .b{display:flex;gap:6px;flex-direction:column}
+.card.lock{opacity:.6}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.cap{margin:8px 0;font-size:16px;min-height:44px}
+.muted{opacity:.75;font-size:13px}
+.diff-easy{color:#7dff95}.diff-mid{color:#ffd166}.diff-hard{color:#ff8a65}.diff-boss{color:#ff5d8f}
+
+/* gevecht, uitleg, animaties */
+.bar{height:16px;background:#0008;border-radius:8px;overflow:hidden;margin:4px 0}
+.bar i{display:block;height:100%;width:100%;transition:width .15s}
+.tbar{position:relative;height:30px;background:#222;border-radius:8px;border:2px solid #fff8;margin:6px 0}
+.tz{position:absolute;left:30%;right:30%;top:0;bottom:0;background:linear-gradient(90deg,#c9a227,#3cc35a 35%,#3cc35a 65%,#c9a227)}
+#tmark{position:absolute;top:-4px;bottom:-4px;width:6px;margin-left:-3px;background:#fff;border-radius:3px;box-shadow:0 0 6px #fff}
+.cre{position:relative;display:inline-block;line-height:1;font-family:"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif}
+.cre i{position:absolute;font-style:normal;transform:translate(-50%,-50%);line-height:1}
+#fe{transition:transform .1s}
+#mbox{transition:transform .1s}
+.tut-e{font-size:64px;display:flex;justify-content:center;gap:10px;margin:10px 0}
+.tut-e span{display:inline-block;animation:bounce 1.2s ease-in-out infinite}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-16px)}}
+@keyframes fly{from{transform:translateY(40px)}to{transform:translateY(-60px) scale(1.4)}}
+
+/* 3D wandeling */
+#hud{z-index:3}
+#v3{position:fixed;inset:0;z-index:2;background:#9fd8ff;touch-action:none}
+#cv3{position:absolute;inset:0;width:100%;height:100%;display:block}
+body.walk #bar,body.walk #place,body.walk #info{display:none!important}
+#cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:26px;opacity:.7;text-shadow:0 0 3px #000;pointer-events:none}
+#v3hint{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-size:14px;text-shadow:0 0 4px #000;pointer-events:none;padding:0 90px}
+#v3exit{position:absolute;right:calc(10px + env(safe-area-inset-right));top:62px;z-index:4}
+#v3catch{position:absolute;left:50%;transform:translateX(-50%);bottom:70px;z-index:4;min-height:56px;font-size:18px}
+.touch{position:absolute;bottom:0;top:24%;display:none;z-index:3}
+.touch.left{left:0;width:45%}.touch.right{right:0;width:55%}
+.stick{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border:2px solid #fff5;border-radius:50%;background:#ffffff14;pointer-events:none;z-index:3}
+.stick b{position:absolute;top:50%;left:50%;width:52px;height:52px;margin:-26px;border-radius:50%;background:#fff7}
+@media (pointer:coarse){.touch{display:block}#cross{display:none}}
+#v3env{position:absolute;left:calc(10px + env(safe-area-inset-left));top:62px;z-index:4}
+
+.fbtn{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;border-radius:12px;padding:8px 12px;background:#37608f;color:#fff;font-weight:700;min-height:42px;cursor:pointer}
+.fbtn input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0}

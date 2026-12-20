@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#2e7d32">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Bouw je Dierentuin</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<div id="hud">
+  <div class="pill" id="money">€0</div>
+  <div class="pill" id="fame">⭐ 0</div>
+  <div class="pill" id="vis">👥 0</div>
+  <span class="sp"></span>
+  <button data-a="shop">🛒 Winkel</button>
+  <button data-a="walk">🚶 3D</button>
+  <button data-a="travel">🚀</button>
+  <button data-a="speed" id="spd">×1</button>
+  <button data-a="zin">＋</button>
+  <button data-a="zout">－</button>
+  <button data-a="help">❓</button>
+  <button data-a="menu">☰</button>
+</div>
+
+<div id="info" class="hide"></div>
+<div id="place" class="hide">
+  <div id="phint"></div>
+  <div class="row">
+    <button data-a="ok" class="go">✔ Plaats (Enter)</button>
+    <button data-a="cancel" class="no">✖ Stop</button>
+  </div>
+</div>
+<div id="bar"></div>
+<div id="toast"></div>
+
+<div id="v3" class="hide">
+  <canvas id="cv3"></canvas>
+  <div class="touch left" id="t-left"></div><div class="touch right" id="t-right"></div>
+  <div id="cross">+</div>
+  <div id="v3hint"></div>
+  <button id="v3exit" class="no">✖ Terug</button>
+  <button id="v3env" class="alt">🌍 Aarde</button>
+  <button id="v3catch" class="go hide">🫳 Vangen (E)</button>
+</div>
+
+<div id="modal" class="hide"><div id="mbox"></div></div>
+
+<script src="three.min.js"></script>
+<script src="data.js"></script>
+<script src="game.js"></script>
+<script src="turntable3d.js"></script>
+<script src="plush3d.js"></script>
+<script src="models3d.js"></script>
+<script src="decor3d.js"></script>
+<script src="env3d.js"></script>
+<script src="walk3d.js"></script>
+</body>
+</html>
