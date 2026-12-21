@@ -10,7 +10,7 @@
     paddenstoelwolf: 1.6, demonkoning: 1.7, koningstrol: 1.9, bergtrol: 1.6, mostrol: 1.5, moerastrol: 1.5, ijstrol: 1.6, bostrol: 1.6, lavatrol: 1.8,
     tijger: 1.0, ijsbeer: 1.2, kameel: 1.4, zebra: 1.1, leeuw: 1.2, konijn: 0.45, schaap: 0.8, geit: 0.8, pinguin: 0.7, aap: 0.8 };
   const player = { x: 0, y: 0, yaw: 0, pitch: 0 }, keys = new Set();
-  let animObjs = [], plushN = -1, artN = 0, renderer, scene, camera, ground, groundTex, gcv, staticG, dynG, active = false, built = -1, raf = 0, lastT = 0;
+  let animObjs = [], plushN = -1, artN = 0, renderer, scene, camera, ground, groundTex, gcv, staticG, dynG, active = false, building = false, built = -1, raf = 0, lastT = 0;
   window.__walk = { player, keys, step: dt => move(dt), staticCount: () => staticG ? staticG.children.length : -1, rebuild: () => rebuild(), renderGround: () => renderGround() };
   let touchMove = { x: 0, y: 0 }, look = { dx: 0, dy: 0 }, mouseLook = false, nearLoose = null;
   const mats = {}, dyn = new Map();
@@ -25,6 +25,12 @@
     return (mats[k] = new THREE.SpriteMaterial({ map: t, transparent: true, alphaTest: 0.04 }));
   }
   const matFor = id => spriteMat('s:' + id + (IMG[id] ? '#' : ''), g => drawSprite(g, id, 128, 128, 180), g => drawEmojiDef(g, defOf(id), 128, 128, 180));
+  function fenceMat(id, x, y) {
+    const neighbours = [...D4, [1, 1], [1, -1], [-1, 1], [-1, -1]].map(([dx, dy]) => isFence(x + dx, y + dy) ? '1' : '0').join('');
+    return spriteMat('f:' + id + ':' + neighbours, g => {
+      g.scale(256 / TILE, 256 / TILE); g.translate(-x * TILE, -y * TILE); drawFence(x, y, id, g);
+    });
+  }
   const emojiMat = e => spriteMat('e:' + e, g => { g.font = '200px ' + EMOJI_FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(e, 128, 135); });
   function mkSprite(mat, size, x, z) {
     const s = new THREE.Sprite(mat); s.center.set(0.5, 0.02); s.scale.set(size, size, 1); s.position.set(x, 0, z); return s;
@@ -79,7 +85,9 @@
     const bucket = {}, getB = (id, kind, i) => { const kk = id + kind + i; return bucket[kk] || (bucket[kk] = []); };
     for (const k in S.obj) {
       const o = S.obj[k], [x, y] = k.split(',').map(Number); if (o === 'pad') continue;
-      if (fenceKit[o]) {
+      if (building) {
+        staticG.add(mkSprite(fenceKit[o] ? fenceMat(o, x, y) : matFor(o), SIZE[o] || 1.1, x + 0.5, y + 0.5));
+      } else if (fenceKit[o]) {
         const F = FENCES[o], K = fenceKit[o];
         getB(o, 'p', 0).push([x + 0.5, F.post.h / 2, y + 0.5]);
         K.layers.forEach((l, i) => {
@@ -128,14 +136,20 @@
     const far = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600), new THREE.MeshBasicMaterial({ color: 0x386438 }));
     far.rotation.x = -Math.PI / 2; far.position.set(WORLD / 2, -0.02, WORLD / 2); scene.add(far); farMesh = far;
     staticG = new THREE.Group(); dynG = new THREE.Group(); scene.add(staticG, dynG);
+    marker = new THREE.Mesh(new THREE.PlaneGeometry(0.96, 0.96), new THREE.MeshBasicMaterial({ color: 0x33ee66, transparent: true, opacity: 0.45, depthWrite: false }));
+    marker.rotation.x = -Math.PI / 2; marker.visible = false; scene.add(marker);
+    preview = mkSprite(new THREE.SpriteMaterial({ transparent: true, opacity: 0.65, depthWrite: false }), 1, 0, 0);
+    preview.visible = false; scene.add(preview);
     ENV3D.init(scene, ambL, sun, far);
   }
-  function resize3() { if (!renderer) return; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
+  function resize3() { if (!renderer) return; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); updateHudHeight(); }
+  function updateHudHeight() { document.documentElement.style.setProperty('--v3hud', document.getElementById('hud').getBoundingClientRect().height + 'px'); }
   addEventListener('resize', () => { if (active) resize3(); });
 
   // ---- dieren en bezoekers meebewegen ----
   const ang = (a, b, k) => { let d = ((b - a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; return a + d * k; };
   function makeAnimal(a) {
+    if (building) { const sp = mkSprite(matFor(a.id), SIZE[a.id] || 1, a.x, a.y); sp.userData.flat = true; return sp; }
     const m = (typeof MODELS3D !== 'undefined') ? MODELS3D.build(a.id) : null;
     if (!m) { const sp = mkSprite(matFor(a.id), SIZE[a.id] || 1, a.x, a.y); sp.userData.flat = true; return sp; }
     m.userData.px = a.x; m.userData.py = a.y; m.userData.hd = 0;
@@ -213,8 +227,76 @@
     sync(t / 1000, dt);
     nearLoose = null; let bd = 1.8;
     for (const a of S.animals) if (a.loose) { const d = Math.hypot(a.x - player.x, a.y - player.y); if (d < bd) { bd = d; nearLoose = a; } }
-    document.getElementById('v3catch').classList.toggle('hide', !nearLoose);
+    document.getElementById('v3catch').classList.toggle('hide', building || !nearLoose);
+    if (building) updateBuildTarget();
     renderer.render(scene, camera);
+  }
+
+  // ---- bouwen: de kijkrichting of muisklik snijdt het grondvlak ----
+  const ray = new THREE.Raycaster(), groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  const hit = new THREE.Vector3(), aim = new THREE.Vector2();
+  const buildInfo = document.getElementById('v3buildinfo'), action = document.getElementById('v3action');
+  let marker, preview, target = null;
+  function setBuildInfo(text) { if (buildInfo.textContent !== text) buildInfo.textContent = text; }
+  function buildError(id, x, y) {
+    const err = canPlace(id, x, y); if (err) return err;
+    const d = defOf(id);
+    if (d.kind !== 'floor' && id !== 'pad' && d.kind !== 'animal' && !ANIMALS[id] &&
+        player.x + 0.22 > x && player.x - 0.22 < x + 1 && player.y + 0.22 > y && player.y - 0.22 < y + 1) return 'Je staat zelf op dit vakje';
+    return '';
+  }
+  function updateBuildTarget(x = 0, y = 0) {
+    if (!building) return;
+    action.disabled = !placing && !remove;
+    const actionText = remove ? '🗑️ Verwijder' : '✔ Plaats';
+    if (action.textContent !== actionText) action.textContent = actionText;
+    camera.updateMatrixWorld();
+    aim.set(x, y); ray.setFromCamera(aim, camera);
+    const point = ray.ray.intersectPlane(groundPlane, hit);
+    target = point && point.distanceTo(camera.position) <= 16 ? { x: Math.floor(point.x), y: Math.floor(point.z) } : null;
+    marker.visible = !!target && !!(placing || remove);
+    preview.visible = false;
+    if (!target) { ghost = null; setBuildInfo('Kijk naar de grond om een vakje te kiezen.'); return; }
+    ghost = { x: target.x, y: target.y };
+    if (!placing && !remove) { setBuildInfo('Kies iets uit je voorraad of kies de prullenbak.'); return; }
+    const err = placing ? buildError(placing, target.x, target.y) : (!inLand(target.x, target.y) ? 'Dit stuk grond is niet van jou' : '');
+    marker.material.color.setHex(err ? 0xff4444 : 0x33ee66);
+    marker.position.set(target.x + 0.5, 0.035, target.y + 0.5);
+    if (placing && defOf(placing).kind !== 'floor' && placing !== 'pad') {
+      const map = (fenceKit[placing] ? fenceMat(placing, target.x, target.y) : matFor(placing)).map;
+      if (preview.material.map !== map) { preview.material.map = map; preview.material.needsUpdate = true; }
+      preview.position.set(target.x + 0.5, 0, target.y + 0.5);
+      const size = SIZE[placing] || 1.1; preview.scale.set(size, size, 1); preview.visible = true;
+    }
+    if (placing) {
+      const d = defOf(placing);
+      const habitat = ANIMALS[placing] && floorAt(target.x, target.y) !== ANIMALS[placing].habitat
+        ? ' · ⚠ hoort op ' + FLOORS[ANIMALS[placing].habitat].name : '';
+      setBuildInfo(d.name + ' ×' + S.inv[placing] + (err ? ' · ' + err : habitat));
+    } else setBuildInfo(err || 'Richt op een dier, voorwerp of vloer om te verwijderen.');
+  }
+  function buildAction() {
+    if (!building || (!placing && !remove)) return;
+    if (!target) { toast('Kijk eerst naar de grond.'); return; }
+    if (placing) { const err = buildError(placing, target.x, target.y); if (err) toast('✖ ' + err); else place(placing, target.x, target.y); return; }
+    if (!inLand(target.x, target.y)) { toast('✖ Dit stuk grond is niet van jou'); return; }
+    const a = S.animals.find(a => Math.floor(a.x) === target.x && Math.floor(a.y) === target.y);
+    if (a) { toInventory(a); toast('📦 Dier staat in je voorraad'); }
+    else if (S.obj[key(target.x, target.y)] || S.floor[key(target.x, target.y)]) removeAt(target.x, target.y);
+    else toast('Hier staat niets om te verwijderen.');
+  }
+  function setBuilding(on) {
+    building = on; stopPlacing(); target = null;
+    document.body.classList.toggle('build3d', on);
+    document.getElementById('v3build').textContent = on ? '🚶 Wandelen' : '🧱 Bouwen';
+    buildInfo.classList.toggle('hide', !on); action.classList.toggle('hide', !on);
+    if (on && player.pitch > -0.35) player.pitch = -0.5;
+    if (document.pointerLockElement) document.exitPointerLock();
+    if (marker) { marker.visible = false; preview.visible = false; }
+    for (const sp of dyn.values()) dynG.remove(sp); dyn.clear(); built = -1;
+    document.getElementById('v3hint').textContent = on
+      ? 'Kijk naar de grond · kies voorraad · plaats of verwijder'
+      : (matchMedia('(pointer:coarse)').matches ? 'Links: lopen · rechts: rondkijken' : 'Touchpad: twee vingers = rondkijken (I = omkeren) · of klik voor de muis · WASD lopen · Shift rennen · E vangen · Esc stoppen');
   }
   function catchNear() {
     if (!nearLoose) return; const a = nearLoose; nearLoose = null;
@@ -246,22 +328,25 @@
     lastT = performance.now(); raf = requestAnimationFrame(frame);
   }
   function leave() {
-    if (!active) return; active = false; walking = false; cancelAnimationFrame(raf);
+    if (!active) return; if (building) setBuilding(false); active = false; walking = false; cancelAnimationFrame(raf);
     if (document.pointerLockElement) document.exitPointerLock();
     keys.clear(); touchMove = { x: 0, y: 0 };
     v3.classList.add('hide'); document.body.classList.remove('walk'); uiDirty = true; setWalkBtn();
   }
-  function setWalkBtn() { document.querySelectorAll('#hud [data-a="walk"]').forEach(b => b.textContent = active ? '🗺 2D' : '🚶 3D'); }
+  function setWalkBtn() { document.querySelectorAll('#hud [data-a="walk"]').forEach(b => b.textContent = active ? '🗺 2D' : '🚶 3D'); updateHudHeight(); }
 
   document.addEventListener('click', e => { const b = e.target.closest('[data-a="walk"]'); if (b) { if (active) leave(); else enter(); } });
   document.getElementById('v3exit').addEventListener('click', leave);
+  document.getElementById('v3build').addEventListener('click', () => setBuilding(!building));
+  action.addEventListener('click', () => { updateBuildTarget(); buildAction(); });
   const cb = document.getElementById('v3catch');
   cb.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); catchNear(); });
   document.getElementById('v3exit').addEventListener('pointerdown', e => e.stopPropagation());
   addEventListener('keydown', e => {
-    if (!active) return;
+    if (!active || !document.getElementById('modal').classList.contains('hide')) return;
     keys.add(e.code);
-    if (e.code === 'KeyE') catchNear();
+    if (building && e.code === 'Enter' && !e.repeat) { updateBuildTarget(); buildAction(); e.preventDefault(); }
+    if (!building && e.code === 'KeyE') catchNear();
     if (e.code === 'Escape' && !mouseLook) leave();
     if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
   });
@@ -269,7 +354,28 @@
   addEventListener('blur', () => keys.clear());
 
   // muis: pointer lock
-  cv3.addEventListener('click', () => { if (active && !mouseLook && !matchMedia('(pointer:coarse)').matches) { try { cv3.requestPointerLock(); } catch (e) { } } });
+  let drag = null, dragged = false;
+  cv3.addEventListener('pointerdown', e => {
+    if (!active || !building || e.pointerType !== 'mouse' || e.button !== 0) return;
+    drag = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY }; dragged = false; cv3.setPointerCapture(e.pointerId);
+  });
+  cv3.addEventListener('pointermove', e => {
+    if (!drag) return;
+    if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 4) dragged = true;
+    if (dragged) { look.dx += e.clientX - drag.x; look.dy += e.clientY - drag.y; }
+    drag.x = e.clientX; drag.y = e.clientY;
+  });
+  cv3.addEventListener('pointerup', () => { drag = null; });
+  cv3.addEventListener('pointercancel', () => { drag = null; dragged = false; });
+  cv3.addEventListener('click', e => {
+    if (!active || matchMedia('(pointer:coarse)').matches) return;
+    if (building) {
+      if (dragged) { dragged = false; return; }
+      const rect = cv3.getBoundingClientRect();
+      updateBuildTarget((e.clientX - rect.left) / rect.width * 2 - 1, 1 - (e.clientY - rect.top) / rect.height * 2);
+      buildAction();
+    } else if (!mouseLook) { try { cv3.requestPointerLock(); } catch (e) { } }
+  });
   document.addEventListener('pointerlockchange', () => { mouseLook = document.pointerLockElement === cv3; });
   addEventListener('mousemove', e => { if (mouseLook) { look.dx += e.movementX; look.dy += e.movementY; } });
 

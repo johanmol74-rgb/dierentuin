@@ -210,6 +210,7 @@ function confirmPlace() {
 addEventListener('keydown', e => {
   if (F) { if (e.code === 'Space' || e.key === 'Enter') { e.preventDefault(); fAttack(); } else if (e.key === 'Shift' || e.key === 's' || e.key === 'ArrowDown') fDefend(); return; }
   if (!$('#modal').classList.contains('hide')) { if (e.key === 'Escape') closeModal(); return; }
+  if (walking) return;
   if (e.key === 'Enter') confirmPlace();
   else if (e.key === 'Escape') { stopPlacing(); closeInfo(); }
   else if (placing && ghost && e.key.startsWith('Arrow')) { e.preventDefault(); ghost.x += (e.key === 'ArrowRight') - (e.key === 'ArrowLeft'); ghost.y += (e.key === 'ArrowDown') - (e.key === 'ArrowUp'); }
@@ -393,6 +394,7 @@ function endFight(win) {
 const SLIDES = [
   ['🦁🐘🦒', 'Welkom!', 'Je hebt een klein stuk grond. Bouw de beroemdste dierentuin van het universum!'],
   ['🟫🚧🌳', 'Bouwen', 'Koop spullen in de 🛒 winkel. Er komt een vierkantje onderin beeld. Tik erop, tik op de kaart waar het moet staan en druk op ✔ (of Enter).'],
+  ['🚶🧱🌳', 'Bouwen in 3D', 'Kies 🚶 3D en daarna 🧱 Bouwen. Kies iets uit je voorraad, kijk naar de grond en druk op ✔ Plaats. Met de prullenbak verwijder je iets. Sleep met de muis of gebruik op mobiel de aanraakbediening om rond te kijken.'],
   ['🐇🚧🌱', 'Dieren en verblijven', 'Zet een dier op de juiste vloer en bouw een gesloten hek eromheen. Een dier in het verkeerde verblijf kan ontsnappen!'],
   ['🚨🦁😱', 'Ontsnapt!', 'Een ontsnapt dier jaagt je bezoekers weg. Tik snel op het dier om het te vangen en zet het in een goed verblijf.'],
   ['🚶👧💰', 'Geld verdienen', 'Bezoekers lopen over je paden vanaf de ingang 🚪. Hoe beter je dierentuin, hoe meer bezoekers en geld.'],
@@ -634,16 +636,16 @@ function drawTile(x, y, far) {
   if (im) ctx.drawImage(im, x * TILE, y * TILE, TILE + 0.6, TILE + 0.6);
   else { ctx.fillStyle = ((x + y) & 1) ? f.c1 : f.c2; ctx.fillRect(x * TILE, y * TILE, TILE + 0.6, TILE + 0.6); }
 }
-function drawFence(x, y, id) {
+function drawFence(x, y, id, g = ctx) {
   const cx = (x + 0.5) * TILE, cy = (y + 0.5) * TILE, st = FENCES[id].d2;
-  ctx.lineCap = st.round ? 'round' : 'butt';
+  g.lineCap = st.round ? 'round' : 'butt';
   for (const [c, w] of st.lines) {
-    ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath();
-    for (const [dx, dy] of D4) if (isFence(x + dx, y + dy)) { ctx.moveTo(cx, cy); ctx.lineTo(cx + dx * TILE, cy + dy * TILE); }
-    for (const [dx, dy] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) if (isFence(x + dx, y + dy) && !isFence(x + dx, y) && !isFence(x, y + dy)) { ctx.moveTo(cx, cy); ctx.lineTo(cx + dx * TILE, cy + dy * TILE); }
-    ctx.stroke();
+    g.strokeStyle = c; g.lineWidth = w; g.beginPath();
+    for (const [dx, dy] of D4) if (isFence(x + dx, y + dy)) { g.moveTo(cx, cy); g.lineTo(cx + dx * TILE, cy + dy * TILE); }
+    for (const [dx, dy] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) if (isFence(x + dx, y + dy) && !isFence(x + dx, y) && !isFence(x, y + dy)) { g.moveTo(cx, cy); g.lineTo(cx + dx * TILE, cy + dy * TILE); }
+    g.stroke();
   }
-  for (const [c, w, h] of st.post) { ctx.fillStyle = c; if (st.round) { ctx.beginPath(); ctx.arc(cx, cy, w / 2, 0, 7); ctx.fill(); } else ctx.fillRect(cx - w / 2, cy - h / 2, w, h); }
+  for (const [c, w, h] of st.post) { g.fillStyle = c; if (st.round) { g.beginPath(); g.arc(cx, cy, w / 2, 0, 7); g.fill(); } else g.fillRect(cx - w / 2, cy - h / 2, w, h); }
 }
 function draw() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = '#1d3b24'; ctx.fillRect(0, 0, W, H);
