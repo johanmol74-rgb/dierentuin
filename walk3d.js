@@ -300,7 +300,7 @@
     if (document.pointerLockElement) document.exitPointerLock();
     if (marker) { marker.visible = false; preview.visible = false; }
     document.getElementById('v3hint').textContent = on
-      ? (matchMedia('(pointer:coarse)').matches ? 'Richt met het midden · tik op het vak · sleep om te lopen of kijken' : 'Klik op het vak om te plaatsen · klik ernaast voor muisbesturing · rechtsklik of Esc stopt')
+      ? (matchMedia('(pointer:coarse)').matches ? 'Richt met het midden · tik op het vak · sleep om te lopen of kijken' : 'Klik op het vak om te plaatsen · rechtsklik voor cursor · Esc stopt bouwen')
       : (matchMedia('(pointer:coarse)').matches ? 'Links: lopen · rechts: rondkijken' : 'Klik voor muisbesturing · rechtsklik of Esc voor cursor · WASD lopen · Shift rennen · E vangen · touchpad: twee vingers rondkijken (I = omkeren)');
   }
   function catchNear() {
@@ -396,8 +396,7 @@
   });
   document.addEventListener('mousedown', e => {
     if (e.button !== 2 || !active || !document.getElementById('modal').classList.contains('hide')) return;
-    if (building) { e.preventDefault(); setBuilding(false); }
-    else if (document.pointerLockElement === cv3) { e.preventDefault(); document.exitPointerLock(); }
+    if (document.pointerLockElement === cv3) { e.preventDefault(); document.exitPointerLock(); }
   }, true);
   document.addEventListener('contextmenu', e => {
     if (active && document.getElementById('modal').classList.contains('hide')) e.preventDefault();

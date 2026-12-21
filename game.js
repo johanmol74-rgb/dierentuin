@@ -394,7 +394,7 @@ function endFight(win) {
 const SLIDES = [
   ['🦁🐘🦒', 'Welkom!', 'Je hebt een klein stuk grond. Bouw de beroemdste dierentuin van het universum!'],
   ['🟫🚧🌳', 'Bouwen', 'Koop spullen in de 🛒 winkel. Er komt een vierkantje onderin beeld. Tik erop, tik op de kaart waar het moet staan en druk op ✔ (of Enter).'],
-  ['🚶🧱🌳', 'Bouwen in 3D', 'Kies 🚶 3D en daarna 🧱 Bouwen. Kies iets uit je voorraad; op een computer gaat de muisbesturing dan aan. Richt met het midden op de grond en klik of tik op het vak om te plaatsen. Met de prullenbak verwijder je iets. Stop met rechtsklikken, Esc of ✖ Einde bouwen.'],
+  ['🚶🧱🌳', 'Bouwen in 3D', 'Kies 🚶 3D en daarna 🧱 Bouwen. Kies iets uit je voorraad; op een computer gaat de muisbesturing dan aan. Richt met het midden op de grond en klik of tik op het vak om te plaatsen. Met de prullenbak verwijder je iets. Rechtsklik geeft de cursor terug; stop met Esc of ✖ Einde bouwen.'],
   ['🐇🚧🌱', 'Dieren en verblijven', 'Zet een dier op de juiste vloer en bouw een gesloten hek eromheen. Een dier in het verkeerde verblijf kan ontsnappen!'],
   ['🚨🦁😱', 'Ontsnapt!', 'Een ontsnapt dier jaagt je bezoekers weg. Tik snel op het dier om het te vangen en zet het in een goed verblijf.'],
   ['🚶👧💰', 'Geld verdienen', 'Bezoekers lopen over je paden vanaf de ingang 🚪. Hoe beter je dierentuin, hoe meer bezoekers en geld.'],
