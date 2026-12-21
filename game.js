@@ -58,13 +58,13 @@ function creHTML(id, size) {
 
 // ===== spelstatus =====
 let S;
-function newState() { return { money: START_MONEY, inv: { pad: 5 }, owned: {}, land: 0, floor: {}, obj: {}, animals: [], seen: false, caught: 0, title: 0, entY: ENT_Y0, ver: 2 }; }
+function newState() { return { money: START_MONEY, inv: { pad: 5 }, owned: {}, land: 0, landPurchases: 0, floor: {}, obj: {}, animals: [], seen: false, caught: 0, title: 0, entY: ENT_Y0, ver: 2 }; }
 // oudere spellen (wereld van 40x40, terrein vanaf tegel 16) verplaatsen naar het midden van de nieuwe, grotere wereld
 function shiftSave(s, d) {
   const sh = m => { const o = {}; for (const k in (m || {})) { const [x, y] = k.split(',').map(Number); o[(x + d) + ',' + (y + d)] = m[k]; } return o; };
   s.floor = sh(s.floor); s.obj = sh(s.obj); (s.animals || []).forEach(a => { a.x += d; a.y += d; if (a.tx != null) { a.tx += d; a.ty += d; } }); s.entY = (s.entY || 23) + d; s.ver = 2; return s;
 }
-function load() { try { let j = JSON.parse(localStorage.getItem(SAVE_KEY)); if (!j) return null; if (!(j.ver >= 2)) j = shiftSave(j, LAND_BASE - 16); return Object.assign(newState(), j); } catch (e) { return null; } }
+function load() { try { let j = JSON.parse(localStorage.getItem(SAVE_KEY)); if (!j) return null; if (!(j.ver >= 2)) j = shiftSave(j, LAND_BASE - 16); const state = Object.assign(newState(), j); if (!Number.isInteger(j.landPurchases)) state.landPurchases = state.land; return state; } catch (e) { return null; } }
 let resetting = false;
 function save() { if (resetting) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } }
 S = load() || newState();
@@ -219,7 +219,7 @@ addEventListener('resize', resize);
 
 // ===== info over dier =====
 let infoAnimal = null;
-function showInfo(a) { infoAnimal = a; renderInfo(); }
+function showInfo(a) { infoAnimal = a; renderInfo(); ZOO_AUDIO.animal(a.id); }
 function closeInfo() { infoAnimal = null; $('#info').classList.add('hide'); }
 function renderInfo() {
   const a = infoAnimal, el = $('#info'); if (!a) return;
@@ -281,8 +281,8 @@ function openShop(tab) {
     h += Object.keys(TRAVEL).map(id => { const t = TRAVEL[id], own = S.owned[t.unlock];
       return `<div class="card"><img src="${icon(id)}" alt=""><div class="t"><b>${t.name}</b><small>${t.info}</small></div><div class="b">${own ? '<b>✔ Gekocht</b>' : `<button data-a="buy" data-id="${id}" ${S.money < t.price ? 'disabled' : ''}>${fmt(t.price)}</button>`}</div></div>`; }).join('');
   } else if (shopTab === 'grond') {
-    const c = LAND_COSTS[S.land];
-    h += `<div class="card"><div class="ic" style="font-size:42px">🗺️</div><div class="t"><b>Meer grond</b><small>Nu: ${land().w}×${land().h} tegels. Elke uitbreiding maakt je terrein 4 tegels breder en hoger.</small></div><div class="b">${c ? `<button data-a="buy" data-id="grond" ${S.money < c ? 'disabled' : ''}>${fmt(c)}</button>` : '<b>Maximaal</b>'}</div></div>`;
+    const c = S.land < LAND_UNITS ? LAND_COSTS[S.landPurchases] : 0;
+    h += `<div class="card"><div class="ic" style="font-size:42px">🗺️</div><div class="t"><b>Meer grond</b><small>Nu: ${land().w}×${land().h} tegels. Elke uitbreiding maakt je terrein maximaal ${LAND_STEP * 4} tegels breder en hoger.</small></div><div class="b">${c ? `<button data-a="buy" data-id="grond" ${S.money < c ? 'disabled' : ''}>${fmt(c)}</button>` : '<b>Maximaal</b>'}</div></div>`;
   } else {
     h += Object.keys(ITEMS).filter(id => ITEMS[id].cat === shopTab).map(id => {
       const it = ITEMS[id], lock = !unlocked(it.req);
@@ -295,8 +295,8 @@ function openShop(tab) {
 }
 function buy(id, n) {
   if (id === 'grond') {
-    const c = LAND_COSTS[S.land]; if (!c || S.money < c) return;
-    S.money -= c; S.land++; moveEntrance(); worldVer++; toast('🗺️ Je hebt meer grond!'); openShop(); return;
+    const c = LAND_COSTS[S.landPurchases]; if (!c || S.land >= LAND_UNITS || S.money < c) return;
+    S.money -= c; S.land += Math.min(LAND_STEP, LAND_UNITS - S.land); S.landPurchases++; moveEntrance(); worldVer++; toast('🗺️ Je hebt meer grond!'); openShop(); return;
   }
   if (TRAVEL[id]) { const t = TRAVEL[id]; if (S.money < t.price) return; S.money -= t.price; S.owned[t.unlock] = true; toast('🚀 ' + t.name + ' gekocht! Open 🚀 om te reizen.'); openShop(); return; }
   const it = ITEMS[id]; n = n || 1; if (!it || S.money < it.price * n) return;
@@ -431,7 +431,7 @@ function cleanSave(j) {
   let s = j && j.format === SAVE_FORMAT ? j.spel : null; if (!s || typeof s !== 'object') return null;
   if (!(s.ver >= 2)) { try { s = shiftSave(JSON.parse(JSON.stringify(s)), LAND_BASE - 16); } catch (e) { return null; } }
   const num = (v, a, b, d) => (typeof v === 'number' && isFinite(v)) ? Math.max(a, Math.min(b, v)) : d, out = newState();
-  out.money = num(s.money, 0, 1e12, START_MONEY); out.land = Math.floor(num(s.land, 0, LAND_COSTS.length, 0)); out.caught = Math.floor(num(s.caught, 0, 1e6, 0)); out.title = Math.floor(num(s.title, 0, FAME_TITLES.length - 1, 0));
+  out.money = num(s.money, 0, 1e12, START_MONEY); out.land = Math.floor(num(s.land, 0, LAND_UNITS, 0)); out.landPurchases = Math.floor(num(s.landPurchases, 0, LAND_COSTS.length, out.land)); out.caught = Math.floor(num(s.caught, 0, 1e6, 0)); out.title = Math.floor(num(s.title, 0, FAME_TITLES.length - 1, 0));
   out.seen = !!s.seen; out.entY = ENT_Y0 + 2 * out.land; out.ver = 2; out.env = (typeof s.env === 'string' && own(PLANETS, s.env)) ? s.env : 'aarde';
   const known = id => own(ITEMS, id) || own(ANIMALS, id);
   out.inv = {}; for (const k in (s.inv || {})) if (known(k)) out.inv[k] = Math.floor(num(s.inv[k], 0, 1e5, 0)); for (const k in out.inv) if (!out.inv[k]) delete out.inv[k];
@@ -491,6 +491,12 @@ document.addEventListener('click', e => {
     case 'back': if (infoAnimal) { toInventory(infoAnimal); closeInfo(); toast('📦 Dier staat in je voorraad'); } break;
     case 'closeinfo': closeInfo(); break;
     case 'speed': speed = speed % 3 + 1; $('#spd').textContent = '×' + speed; break;
+    case 'audio':
+      ZOO_AUDIO.toggle().then(result => {
+        $('#audio').textContent = result.enabled ? '🔊' : '🔇';
+        if (!result.available) toast('✖ Audio starten lukt niet in deze browser');
+      });
+      break;
     case 'zin': zoomAt(W / 2, H / 2, 1.25); break;
     case 'full': toggleFull(); break;
     case 'zout': zoomAt(W / 2, H / 2, 0.8); break;

@@ -1,5 +1,5 @@
-const CACHE='dierentuin-v16';
-const FILES=['./','./index.html','./style.css','./three.min.js','./data.js','./game.js','./turntable3d.js','./plush3d.js','./models3d.js','./decor3d.js','./env3d.js','./walk3d.js','./dierenshow.html','./manifest.json','./icon.svg','./icon-192.png','./icon-512.png'];
+const CACHE='dierentuin-v18';
+const FILES=['./','./index.html','./style.css','./three.min.js','./data.js','./audio.js','./assets/apple_cider.ogg','./game.js','./turntable3d.js','./plush3d.js','./models3d.js','./decor3d.js','./env3d.js','./walk3d.js','./dierenshow.html','./manifest.json','./icon.svg','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE).map(x=>caches.delete(x)))).then(()=>self.clients.claim()));});
 // netwerk eerst (altijd de nieuwste versie), de cache alleen als je offline bent

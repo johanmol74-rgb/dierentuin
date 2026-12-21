@@ -1,11 +1,11 @@
 'use strict';
 // ===== Spelgegevens (alle prijzen/balans staan hier) =====
 const TILE = 48, WORLD = 136, START_MONEY = 1000;
-const LAND_BASE = 64, LAND_MAX = 128;   // beginterrein 8x8 in het midden van de wereld; uitbreiden tot maximaal 128x128 (rand van 4 tegels blijft vrij)
+const LAND_BASE = 64, LAND_MAX = 128, LAND_STEP = 2, LAND_UNITS = (LAND_MAX - 8) / 4;   // De stap behoudt de opgeslagen grondgrootte in oudere spellen
 const ENT_Y0 = LAND_BASE + 7;
 const ENT = { x: LAND_BASE + 3, y: ENT_Y0 };              // ingang van de dierentuin
-// 30 uitbreidingen van 4 tegels (8x8 -> 128x128): eerst de oude prijzen, daarna steeds 20% duurder
-const LAND_COSTS = (() => { const c = [1000, 3000, 8000, 20000, 50000, 120000]; while (c.length < (LAND_MAX - 8) / 4) c.push(Math.round(c[c.length - 1] * 1.2 / 1000) * 1000); return c; })();
+// Prijzen per aankoop: de eerste uitbreidingen volgen de bestaande prijzen, daarna steeds 20% duurder
+const LAND_COSTS = (() => { const c = [1000, 3000, 8000, 20000, 50000, 120000]; while (c.length < LAND_UNITS) c.push(Math.round(c[c.length - 1] * 1.2 / 1000) * 1000); return c; })();
 const FAME_TITLES = [[0, 'Boerderijtje'], [15, 'Kleine dierentuin'], [60, 'Stadsdierentuin'], [180, 'Beroemd in het land'], [500, 'Wereldberoemd'], [1200, 'Beroemd in het hele zonnestelsel'], [3000, 'Beroemdste dierentuin van het universum!']];
 
 const HABITATS = { gras: 'Weide', savanne: 'Savanne', jungle: 'Jungle', ijs: 'IJsland', woestijn: 'Woestijn', oerwoud: 'Oerwoud', lava: 'Lavagrond', berg: 'Berggrond', alien: 'Paddenstoelgrond' };
