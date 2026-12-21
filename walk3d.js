@@ -232,8 +232,9 @@
     renderer.render(scene, camera);
   }
 
-  // ---- bouwen: de kijkrichting of muisklik snijdt het grondvlak ----
+  // ---- bouwen: het midden van de kijkrichting snijdt het grondvlak ----
   const ray = new THREE.Raycaster(), groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  const markerPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.035);
   const hit = new THREE.Vector3(), aim = new THREE.Vector2();
   const buildInfo = document.getElementById('v3buildinfo'), action = document.getElementById('v3action');
   let marker, preview, target = null;
@@ -245,23 +246,29 @@
         player.x + 0.22 > x && player.x - 0.22 < x + 1 && player.y + 0.22 > y && player.y - 0.22 < y + 1) return 'Je staat zelf op dit vakje';
     return '';
   }
-  function updateBuildTarget(x = 0, y = 0) {
+  function removeError(x, y) {
+    if (!inLand(x, y)) return 'Dit stuk grond is niet van jou';
+    if (!S.animals.some(a => Math.floor(a.x) === x && Math.floor(a.y) === y) &&
+        !S.obj[key(x, y)] && !S.floor[key(x, y)]) return 'Hier staat niets om te verwijderen';
+    return '';
+  }
+  function updateBuildTarget() {
     if (!building) return;
     action.disabled = !placing && !remove;
     const actionText = remove ? '🗑️ Verwijder' : '✔ Plaats';
     if (action.textContent !== actionText) action.textContent = actionText;
     camera.updateMatrixWorld();
-    aim.set(x, y); ray.setFromCamera(aim, camera);
+    aim.set(0, 0); ray.setFromCamera(aim, camera);
     const point = ray.ray.intersectPlane(groundPlane, hit);
     target = point && point.distanceTo(camera.position) <= 16 ? { x: Math.floor(point.x), y: Math.floor(point.z) } : null;
-    marker.visible = !!target && !!(placing || remove);
+    marker.visible = !!target;
     preview.visible = false;
     if (!target) { ghost = null; setBuildInfo('Kijk naar de grond om een vakje te kiezen.'); return; }
     ghost = { x: target.x, y: target.y };
-    if (!placing && !remove) { setBuildInfo('Kies iets uit je voorraad of kies de prullenbak.'); return; }
-    const err = placing ? buildError(placing, target.x, target.y) : (!inLand(target.x, target.y) ? 'Dit stuk grond is niet van jou' : '');
+    const err = placing ? buildError(placing, target.x, target.y) : remove ? removeError(target.x, target.y) : 'Kies iets uit je voorraad of kies de prullenbak.';
     marker.material.color.setHex(err ? 0xff4444 : 0x33ee66);
     marker.position.set(target.x + 0.5, 0.035, target.y + 0.5);
+    if (!placing && !remove) { setBuildInfo(err); return; }
     if (placing && defOf(placing).kind !== 'floor' && placing !== 'pad') {
       const map = (fenceKit[placing] ? fenceMat(placing, target.x, target.y) : matFor(placing)).map;
       if (preview.material.map !== map) { preview.material.map = map; preview.material.needsUpdate = true; }
@@ -279,24 +286,32 @@
     if (!building || (!placing && !remove)) return;
     if (!target) { toast('Kijk eerst naar de grond.'); return; }
     if (placing) { const err = buildError(placing, target.x, target.y); if (err) toast('✖ ' + err); else place(placing, target.x, target.y); return; }
-    if (!inLand(target.x, target.y)) { toast('✖ Dit stuk grond is niet van jou'); return; }
+    const err = removeError(target.x, target.y);
+    if (err) { toast('✖ ' + err); return; }
     const a = S.animals.find(a => Math.floor(a.x) === target.x && Math.floor(a.y) === target.y);
     if (a) { toInventory(a); toast('📦 Dier staat in je voorraad'); }
     else if (S.obj[key(target.x, target.y)] || S.floor[key(target.x, target.y)]) removeAt(target.x, target.y);
-    else toast('Hier staat niets om te verwijderen.');
+  }
+  function pointsAtTarget(x, y) {
+    if (!target || !marker.visible) return false;
+    const rect = cv3.getBoundingClientRect();
+    aim.set(mouseLook ? 0 : (x - rect.left) / rect.width * 2 - 1, mouseLook ? 0 : 1 - (y - rect.top) / rect.height * 2);
+    ray.setFromCamera(aim, camera);
+    const point = ray.ray.intersectPlane(markerPlane, hit);
+    return !!point && Math.abs(point.x - target.x - 0.5) <= 0.48 && Math.abs(point.z - target.y - 0.5) <= 0.48;
   }
   function setBuilding(on) {
     building = on; stopPlacing(); target = null;
     document.body.classList.toggle('build3d', on);
-    document.getElementById('v3build').textContent = on ? '🚶 Wandelen' : '🧱 Bouwen';
+    document.getElementById('v3build').textContent = on ? '✖ Einde bouwen' : '🧱 Bouwen';
     buildInfo.classList.toggle('hide', !on); action.classList.toggle('hide', !on);
     if (on && player.pitch > -0.35) player.pitch = -0.5;
     if (document.pointerLockElement) document.exitPointerLock();
     if (marker) { marker.visible = false; preview.visible = false; }
     for (const sp of dyn.values()) dynG.remove(sp); dyn.clear(); built = -1;
     document.getElementById('v3hint').textContent = on
-      ? 'Kijk naar de grond · kies voorraad · plaats of verwijder'
-      : (matchMedia('(pointer:coarse)').matches ? 'Links: lopen · rechts: rondkijken' : 'Touchpad: twee vingers = rondkijken (I = omkeren) · of klik voor de muis · WASD lopen · Shift rennen · E vangen · Esc stoppen');
+      ? (matchMedia('(pointer:coarse)').matches ? 'Richt met het midden · tik op het vak · sleep om te lopen of kijken' : 'Klik op het vak om te plaatsen · klik ernaast voor muisbesturing · rechtsklik of Esc stopt')
+      : (matchMedia('(pointer:coarse)').matches ? 'Links: lopen · rechts: rondkijken' : 'Klik voor muisbesturing · rechtsklik of Esc voor cursor · WASD lopen · Shift rennen · E vangen · touchpad: twee vingers rondkijken (I = omkeren)');
   }
   function catchNear() {
     if (!nearLoose) return; const a = nearLoose; nearLoose = null;
@@ -324,7 +339,7 @@
     built = -1; resize3(); setEnv(S.env || 'aarde');
     for (const sp of dyn.values()) dynG.remove(sp); dyn.clear();   // dieren opnieuw opbouwen (knuffelplaatjes kunnen nu geladen zijn)
     v3.classList.remove('hide'); document.body.classList.add('walk'); active = true; walking = true; setWalkBtn();
-    document.getElementById('v3hint').textContent = matchMedia('(pointer:coarse)').matches ? 'Links: lopen · rechts: rondkijken' : 'Touchpad: twee vingers = rondkijken (I = omkeren) · of klik voor de muis · WASD lopen · Shift rennen · E vangen · Esc stoppen';
+    document.getElementById('v3hint').textContent = matchMedia('(pointer:coarse)').matches ? 'Links: lopen · rechts: rondkijken' : 'Klik voor muisbesturing · rechtsklik of Esc voor cursor · WASD lopen · Shift rennen · E vangen · touchpad: twee vingers rondkijken (I = omkeren)';
     lastT = performance.now(); raf = requestAnimationFrame(frame);
   }
   function leave() {
@@ -347,16 +362,26 @@
     keys.add(e.code);
     if (building && e.code === 'Enter' && !e.repeat) { updateBuildTarget(); buildAction(); e.preventDefault(); }
     if (!building && e.code === 'KeyE') catchNear();
-    if (e.code === 'Escape' && !mouseLook) leave();
+    if (e.code === 'Escape' && !e.repeat) {
+      if (building) { setBuilding(false); e.preventDefault(); }
+      else if (!mouseLook) leave();
+    }
     if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
   });
   addEventListener('keyup', e => keys.delete(e.code));
   addEventListener('blur', () => keys.clear());
 
   // muis: pointer lock
+  function lockMouse() {
+    if (!cv3.requestPointerLock) { toast('✖ Muisbesturing wordt niet ondersteund'); return; }
+    try {
+      const request = cv3.requestPointerLock();
+      if (request && request.catch) request.catch(() => toast('✖ Muisbesturing kon niet worden gestart'));
+    } catch (e) { toast('✖ Muisbesturing kon niet worden gestart'); }
+  }
   let drag = null, dragged = false;
   cv3.addEventListener('pointerdown', e => {
-    if (!active || !building || e.pointerType !== 'mouse' || e.button !== 0) return;
+    if (!active || !building || mouseLook || e.pointerType !== 'mouse' || e.button !== 0) return;
     drag = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY }; dragged = false; cv3.setPointerCapture(e.pointerId);
   });
   cv3.addEventListener('pointermove', e => {
@@ -371,10 +396,18 @@
     if (!active || matchMedia('(pointer:coarse)').matches) return;
     if (building) {
       if (dragged) { dragged = false; return; }
-      const rect = cv3.getBoundingClientRect();
-      updateBuildTarget((e.clientX - rect.left) / rect.width * 2 - 1, 1 - (e.clientY - rect.top) / rect.height * 2);
-      buildAction();
-    } else if (!mouseLook) { try { cv3.requestPointerLock(); } catch (e) { } }
+      updateBuildTarget();
+      if (pointsAtTarget(e.clientX, e.clientY)) buildAction();
+      else if (!mouseLook) lockMouse();
+    } else if (!mouseLook) lockMouse();
+  });
+  document.addEventListener('mousedown', e => {
+    if (e.button !== 2 || !active || !document.getElementById('modal').classList.contains('hide')) return;
+    if (building) { e.preventDefault(); setBuilding(false); }
+    else if (document.pointerLockElement === cv3) { e.preventDefault(); document.exitPointerLock(); }
+  }, true);
+  document.addEventListener('contextmenu', e => {
+    if (active && document.getElementById('modal').classList.contains('hide')) e.preventDefault();
   });
   document.addEventListener('pointerlockchange', () => { mouseLook = document.pointerLockElement === cv3; });
   addEventListener('mousemove', e => { if (mouseLook) { look.dx += e.movementX; look.dy += e.movementY; } });
@@ -391,21 +424,30 @@
 
   // touch: zwevende stuurknop links, rondkijken rechts
   function bindTouch(zone, onStart, onMove, onEnd, stickMode) {
-    let id = null, ox = 0, oy = 0, stick = null;
+    let id = null, ox = 0, oy = 0, stick = null, moved = false, startedBuilding = false, startTime = 0;
     zone.addEventListener('pointerdown', e => {
-      if (id !== null) return; id = e.pointerId; zone.setPointerCapture(id); ox = e.clientX; oy = e.clientY;
+      if (id !== null || e.pointerType === 'mouse') return;
+      id = e.pointerId; zone.setPointerCapture(id); ox = e.clientX; oy = e.clientY;
+      moved = false; startedBuilding = building; startTime = performance.now();
       if (stickMode) { stick = document.createElement('div'); stick.className = 'stick'; stick.innerHTML = '<b></b>'; stick.style.left = ox + 'px'; stick.style.top = oy + 'px'; v3.appendChild(stick); }
       onStart && onStart(e); e.preventDefault();
     });
     zone.addEventListener('pointermove', e => {
       if (e.pointerId !== id) return; const dx = e.clientX - ox, dy = e.clientY - oy;
+      if (Math.hypot(dx, dy) > 10) moved = true;
       if (stick) { const m = Math.min(1, Math.hypot(dx, dy) / 55), a = Math.atan2(dy, dx); stick.firstChild.style.transform = `translate(${Math.cos(a) * m * 55}px,${Math.sin(a) * m * 55}px)`; }
-      onMove && onMove(dx, dy, e);
+      if (moved) onMove && onMove(dx, dy, e);
     });
-    const end = e => { if (e.pointerId !== id) return; id = null; if (stick) { stick.remove(); stick = null; } onEnd && onEnd(); };
+    const end = e => {
+      if (e.pointerId !== id) return; id = null; if (stick) { stick.remove(); stick = null; } onEnd && onEnd();
+      if (e.type === 'pointerup' && active && building && startedBuilding && !moved && performance.now() - startTime < 350) {
+        updateBuildTarget(); if (pointsAtTarget(e.clientX, e.clientY)) buildAction();
+      }
+    };
     zone.addEventListener('pointerup', end); zone.addEventListener('pointercancel', end);
   }
   let lx = 0, ly = 0;
   bindTouch(document.getElementById('t-left'), null, (dx, dy) => { const m = Math.min(1, Math.hypot(dx, dy) / 55), a = Math.atan2(dy, dx); touchMove = { x: Math.cos(a) * m, y: Math.sin(a) * m }; }, () => { touchMove = { x: 0, y: 0 }; }, true);
   bindTouch(document.getElementById('t-right'), e => { lx = e.clientX; ly = e.clientY; }, (dx, dy, e) => { look.dx += (e.clientX - lx) * 1.6; look.dy += (e.clientY - ly) * 1.6; lx = e.clientX; ly = e.clientY; }, null, false);
+  bindTouch(cv3, null, null, null, false);
 })();

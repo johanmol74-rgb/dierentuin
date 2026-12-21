@@ -209,7 +209,7 @@ function confirmPlace() {
 }
 addEventListener('keydown', e => {
   if (F) { if (e.code === 'Space' || e.key === 'Enter') { e.preventDefault(); fAttack(); } else if (e.key === 'Shift' || e.key === 's' || e.key === 'ArrowDown') fDefend(); return; }
-  if (!$('#modal').classList.contains('hide')) { if (e.key === 'Escape') closeModal(); return; }
+  if (!$('#modal').classList.contains('hide')) { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); closeModal(); } return; }
   if (walking) return;
   if (e.key === 'Enter') confirmPlace();
   else if (e.key === 'Escape') { stopPlacing(); closeInfo(); }
@@ -394,7 +394,7 @@ function endFight(win) {
 const SLIDES = [
   ['🦁🐘🦒', 'Welkom!', 'Je hebt een klein stuk grond. Bouw de beroemdste dierentuin van het universum!'],
   ['🟫🚧🌳', 'Bouwen', 'Koop spullen in de 🛒 winkel. Er komt een vierkantje onderin beeld. Tik erop, tik op de kaart waar het moet staan en druk op ✔ (of Enter).'],
-  ['🚶🧱🌳', 'Bouwen in 3D', 'Kies 🚶 3D en daarna 🧱 Bouwen. Kies iets uit je voorraad, kijk naar de grond en druk op ✔ Plaats. Met de prullenbak verwijder je iets. Sleep met de muis of gebruik op mobiel de aanraakbediening om rond te kijken.'],
+  ['🚶🧱🌳', 'Bouwen in 3D', 'Kies 🚶 3D en daarna 🧱 Bouwen. Kies iets uit je voorraad, richt met het midden op de grond en klik of tik op het vak om te plaatsen. Klik ernaast voor muisbesturing. Met de prullenbak verwijder je iets. Stop met rechtsklikken, Esc of ✖ Einde bouwen.'],
   ['🐇🚧🌱', 'Dieren en verblijven', 'Zet een dier op de juiste vloer en bouw een gesloten hek eromheen. Een dier in het verkeerde verblijf kan ontsnappen!'],
   ['🚨🦁😱', 'Ontsnapt!', 'Een ontsnapt dier jaagt je bezoekers weg. Tik snel op het dier om het te vangen en zet het in een goed verblijf.'],
   ['🚶👧💰', 'Geld verdienen', 'Bezoekers lopen over je paden vanaf de ingang 🚪. Hoe beter je dierentuin, hoe meer bezoekers en geld.'],
