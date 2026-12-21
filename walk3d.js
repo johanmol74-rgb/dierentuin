@@ -25,12 +25,6 @@
     return (mats[k] = new THREE.SpriteMaterial({ map: t, transparent: true, alphaTest: 0.04 }));
   }
   const matFor = id => spriteMat('s:' + id + (IMG[id] ? '#' : ''), g => drawSprite(g, id, 128, 128, 180), g => drawEmojiDef(g, defOf(id), 128, 128, 180));
-  function fenceMat(id, x, y) {
-    const neighbours = [...D4, [1, 1], [1, -1], [-1, 1], [-1, -1]].map(([dx, dy]) => isFence(x + dx, y + dy) ? '1' : '0').join('');
-    return spriteMat('f:' + id + ':' + neighbours, g => {
-      g.scale(256 / TILE, 256 / TILE); g.translate(-x * TILE, -y * TILE); drawFence(x, y, id, g);
-    });
-  }
   const emojiMat = e => spriteMat('e:' + e, g => { g.font = '200px ' + EMOJI_FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(e, 128, 135); });
   function mkSprite(mat, size, x, z) {
     const s = new THREE.Sprite(mat); s.center.set(0.5, 0.02); s.scale.set(size, size, 1); s.position.set(x, 0, z); return s;
@@ -85,9 +79,7 @@
     const bucket = {}, getB = (id, kind, i) => { const kk = id + kind + i; return bucket[kk] || (bucket[kk] = []); };
     for (const k in S.obj) {
       const o = S.obj[k], [x, y] = k.split(',').map(Number); if (o === 'pad') continue;
-      if (building) {
-        staticG.add(mkSprite(fenceKit[o] ? fenceMat(o, x, y) : matFor(o), SIZE[o] || 1.1, x + 0.5, y + 0.5));
-      } else if (fenceKit[o]) {
+      if (fenceKit[o]) {
         const F = FENCES[o], K = fenceKit[o];
         getB(o, 'p', 0).push([x + 0.5, F.post.h / 2, y + 0.5]);
         K.layers.forEach((l, i) => {
@@ -149,7 +141,6 @@
   // ---- dieren en bezoekers meebewegen ----
   const ang = (a, b, k) => { let d = ((b - a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; return a + d * k; };
   function makeAnimal(a) {
-    if (building) { const sp = mkSprite(matFor(a.id), SIZE[a.id] || 1, a.x, a.y); sp.userData.flat = true; return sp; }
     const m = (typeof MODELS3D !== 'undefined') ? MODELS3D.build(a.id) : null;
     if (!m) { const sp = mkSprite(matFor(a.id), SIZE[a.id] || 1, a.x, a.y); sp.userData.flat = true; return sp; }
     m.userData.px = a.x; m.userData.py = a.y; m.userData.hd = 0;
@@ -269,8 +260,8 @@
     marker.material.color.setHex(err ? 0xff4444 : 0x33ee66);
     marker.position.set(target.x + 0.5, 0.035, target.y + 0.5);
     if (!placing && !remove) { setBuildInfo(err); return; }
-    if (placing && defOf(placing).kind !== 'floor' && placing !== 'pad') {
-      const map = (fenceKit[placing] ? fenceMat(placing, target.x, target.y) : matFor(placing)).map;
+    if (placing) {
+      const map = matFor(placing).map;
       if (preview.material.map !== map) { preview.material.map = map; preview.material.needsUpdate = true; }
       preview.position.set(target.x + 0.5, 0, target.y + 0.5);
       const size = SIZE[placing] || 1.1; preview.scale.set(size, size, 1); preview.visible = true;
@@ -308,7 +299,6 @@
     if (on && player.pitch > -0.35) player.pitch = -0.5;
     if (document.pointerLockElement) document.exitPointerLock();
     if (marker) { marker.visible = false; preview.visible = false; }
-    for (const sp of dyn.values()) dynG.remove(sp); dyn.clear(); built = -1;
     document.getElementById('v3hint').textContent = on
       ? (matchMedia('(pointer:coarse)').matches ? 'Richt met het midden · tik op het vak · sleep om te lopen of kijken' : 'Klik op het vak om te plaatsen · klik ernaast voor muisbesturing · rechtsklik of Esc stopt')
       : (matchMedia('(pointer:coarse)').matches ? 'Links: lopen · rechts: rondkijken' : 'Klik voor muisbesturing · rechtsklik of Esc voor cursor · WASD lopen · Shift rennen · E vangen · touchpad: twee vingers rondkijken (I = omkeren)');
@@ -351,12 +341,10 @@
   function setWalkBtn() { document.querySelectorAll('#hud [data-a="walk"]').forEach(b => b.textContent = active ? '🗺 2D' : '🚶 3D'); updateHudHeight(); }
 
   document.addEventListener('click', e => { const b = e.target.closest('[data-a="walk"]'); if (b) { if (active) leave(); else enter(); } });
-  document.getElementById('v3exit').addEventListener('click', leave);
   document.getElementById('v3build').addEventListener('click', () => setBuilding(!building));
   action.addEventListener('click', () => { updateBuildTarget(); buildAction(); });
   const cb = document.getElementById('v3catch');
   cb.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); catchNear(); });
-  document.getElementById('v3exit').addEventListener('pointerdown', e => e.stopPropagation());
   addEventListener('keydown', e => {
     if (!active || !document.getElementById('modal').classList.contains('hide')) return;
     keys.add(e.code);
@@ -379,6 +367,11 @@
       if (request && request.catch) request.catch(() => toast('✖ Muisbesturing kon niet worden gestart'));
     } catch (e) { toast('✖ Muisbesturing kon niet worden gestart'); }
   }
+  document.addEventListener('click', e => {
+    if (!active || !building || mouseLook || e.pointerType === 'touch' || matchMedia('(pointer:coarse)').matches) return;
+    const slot = e.target.closest('#bar [data-a="slot"], #bar [data-a="remove"]');
+    if (slot && ((slot.dataset.a === 'slot' && placing === slot.dataset.id) || (slot.dataset.a === 'remove' && remove))) lockMouse();
+  });
   let drag = null, dragged = false;
   cv3.addEventListener('pointerdown', e => {
     if (!active || !building || mouseLook || e.pointerType !== 'mouse' || e.button !== 0) return;

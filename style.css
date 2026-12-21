@@ -74,7 +74,6 @@ body.walk #bar,body.walk #place,body.walk #info{display:none!important}
 body.walk.build3d #bar{display:flex!important;z-index:5}
 #cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:26px;opacity:.7;text-shadow:0 0 3px #000;pointer-events:none}
 #v3hint{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-size:14px;text-shadow:0 0 4px #000;pointer-events:none;padding:0 90px}
-#v3exit{position:absolute;right:calc(10px + env(safe-area-inset-right));top:calc(var(--v3hud,58px) + 4px);z-index:4}
 #v3catch{position:absolute;left:50%;transform:translateX(-50%);bottom:70px;z-index:4;min-height:56px;font-size:18px}
 .touch{position:absolute;bottom:0;top:24%;display:none;z-index:3}
 .touch.left{left:0;width:45%}.touch.right{right:0;width:55%}
